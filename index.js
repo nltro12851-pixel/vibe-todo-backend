@@ -6,7 +6,8 @@ import todosRouter from './routers/todos.js';
 
 // 접속 정보는 코드에 두지 않는다. .env에서 읽는다.
 const MONGO_URI = process.env.MONGO_URI;
-const PORT = process.env.PORT;
+// 배포 환경은 포트를 주입한다. 로컬에는 그 값이 없으므로 5000으로 떨어진다.
+const PORT = process.env.PORT ?? 5000;
 
 const app = express();
 
