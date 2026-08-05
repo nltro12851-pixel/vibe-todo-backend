@@ -7,15 +7,17 @@ description: Use when running, launching, restarting, or browser-testing the tod
 
 ## Overview
 
-The app is **two folders**. This repo is the API only — it has no HTML. Starting it alone gives you JSON at `/`, never a UI.
+The app is **two folders**. This repo is the API only — it has no UI. Starting it alone gives you JSON at `/`, never a screen.
 
 ```
 Study/
-├─ 1-3 todo 앱 만들기/   ← UI (index.html, script.js) — port 5500
-└─ 1-4 todo 백엔드/      ← this repo, API + MongoDB Atlas — port 5000
+├─ 1-5_todo_react/   ← UI (React + Vite) — port 5173
+└─ 1-4 todo 백엔드/   ← this repo, API + MongoDB Atlas — port 5000
 ```
 
-`1-3 todo 앱 만들기/script.js` hardcodes `API_URL = 'http://localhost:5000/todos'`. Both must run.
+`1-5_todo_react/src/api/todos.js` hardcodes `BASE_URL = 'http://localhost:5000/todos'`. Both must run.
+
+(`1-3 todo 앱 만들기/` is the earlier vanilla-JS UI. It talks to the same API but is no longer the frontend of record.)
 
 ## Launch
 
@@ -27,13 +29,11 @@ cd "1-4 todo 백엔드"
 npm start
 
 # Terminal 2 — UI
-cd "1-3 todo 앱 만들기"
-python -m http.server 5500
+cd 1-5_todo_react
+npm run dev
 ```
 
-Then open **http://localhost:5500**.
-
-For the UI, VS Code's Live Server ("Go Live") is equivalent — its default port is 5500 too. Either way, don't open `index.html` as a `file://` URL: the browser sends `Origin: null` and requests can be blocked.
+Then open **http://localhost:5173**. Vite prints the URL; if 5173 is taken it silently picks 5174 — read the terminal rather than assuming.
 
 ## Verify
 
@@ -57,7 +57,7 @@ An empty result is success, not failure. A bad connection kills the process befo
 | | Port | Command | Check |
 |---|---|---|---|
 | API | 5000 | `npm start` | http://localhost:5000/ → `{"message":"todo 백엔드 준비 완료"}` |
-| UI | 5500 | `python -m http.server 5500` | http://localhost:5500 → 할 일 화면 |
+| UI | 5173 | `npm run dev` | http://localhost:5173 → 할 일 화면 |
 
 Routes: `GET/POST /todos`, `GET/PATCH/DELETE /todos/:id`.
 
@@ -65,10 +65,11 @@ Routes: `GET/POST /todos`, `GET/PATCH/DELETE /todos/:id`.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `uri parameter to openUri() must be a string, got "undefined"` | Ran `node index.js` — `.env` never loaded | Use `npm start`; its script carries `--env-file=.env` |
-| Same error under `npm start` | Wrong working directory — `--env-file=.env` is a relative path | Run from the repo root |
-| UI loads but list stays empty / fetch fails | Only the UI is running | Start terminal 1 too |
-| CORS error in devtools | Opened `index.html` via `file://` | Serve it over http on 5500 |
-| `EADDRINUSE` | An old server is still alive | Kill it, or pick another port — but if you move 5000 you must also edit `API_URL` in `script.js` |
+| `uri parameter to openUri() must be a string, got "undefined"` | No `.env`, or ran `node index.js` directly | Use `npm start` from the repo root; create `.env` with `MONGO_URI` if missing |
+| UI loads but list stays empty / 요청 실패 | Only the UI is running | Start terminal 1 too |
+| `EADDRINUSE` on 5000 | An old server is still alive | Kill it. Don't just change the port — `BASE_URL` in `src/api/todos.js` is hardcoded to 5000 |
+| UI on an unexpected port | Vite fell back to 5174+ | Harmless — the API allows any origin. Just open the URL Vite printed |
 
-Credentials live in `.env`, which is gitignored. A fresh clone has no `.env` and will fail to start until one exists with `MONGO_URI`.
+The API sends `Access-Control-Allow-Origin: *`, so any frontend port works without touching the backend.
+
+Credentials live in `.env`, which is gitignored. The start script uses `--env-file-if-exists`, so a fresh clone boots without `.env` but dies at `mongoose.connect` — deployment platforms inject `MONGO_URI` as a real env var instead.
